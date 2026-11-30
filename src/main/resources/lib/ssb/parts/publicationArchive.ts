@@ -86,7 +86,7 @@ function getPublicationsAndStatistics(
   const newPublicationArchiveEnabled: boolean = isEnabled('new-publication-archive', false, 'ssb')
 
   const statistics: Array<PublicationItem> = useStatregApi
-    ? transformStatregApiReleases(language, mainSubjects, subSubjects)
+    ? getStatisticsFromNewStatregApi(language, mainSubjects, subSubjects, useStatregApi)
     : newPublicationArchiveEnabled
       ? getStatisticsRepo(language, mainSubjects)
       : getStatistics(language, mainSubjects, subSubjects)
@@ -107,14 +107,16 @@ function prepareStatisticRelease(
   mainSubjects: Array<SubjectItem>,
   subSubjects: Array<SubjectItem>,
   release: Release,
-  language: string
+  language: string,
+  useStatregApi = false
 ): PublicationItem | null {
+  // Use shortname for StatReg API releases and preserve the original statistic ID lookup for legacy releases.
   const statisticsPagesXP: Content<Statistics> | undefined = query({
     count: 1,
     query: `${
-      release.statisticId
-        ? `data.statistic LIKE "${release.statisticId}"`
-        : `data.shortname LIKE "${release.shortName}"`
+      useStatregApi
+        ? `data.shortname LIKE "${release.shortName}"`
+        : `data.statistic LIKE "${release.statisticId}"`
     } AND language IN (${language === 'nb' ? '"nb", "nn"' : '"en"'})`,
     contentTypes: [`${app.name}:statistics`],
   }).hits[0] as unknown as Content<Statistics>
@@ -304,15 +306,20 @@ function getSecondaryMainSubject(
   return secondaryMainSubjects
 }
 
-function transformStatregApiReleases(
+//Releases
+function getStatisticsFromNewStatregApi(
   language: string,
   mainSubjects: SubjectItem[],
-  subSubjects: SubjectItem[]
+  subSubjects: SubjectItem[],
+  useStatregApi: boolean
 ): PublicationItem[] {
   try {
+    // Only retrieve releases that have already been published.
     const releases = fetchReleasesFromStatregApi({ publish_time_before: new Date().toISOString() })
     if (!Array.isArray(releases)) return []
 
+    // A statistic can have multiple publication frequencies.
+    // Keep the latest published release for each combination of shortname and frequency.
     const releasesByVariant: { [key: string]: (typeof releases)[number] } = {}
 
     releases.forEach((release) => {
@@ -323,6 +330,7 @@ function transformStatregApiReleases(
       if (!releasesByVariant[variantKey]) {
         releasesByVariant[variantKey] = release
       } else {
+        // Replace the selected release if a more recent publication is found.
         const existingTime = new Date(releasesByVariant[variantKey].publish_time ?? '').getTime()
         const newTime = new Date(release.publish_time ?? '').getTime()
         if (newTime > existingTime) {
@@ -331,6 +339,7 @@ function transformStatregApiReleases(
       }
     })
 
+    // Collect the latest published release from each statistic variant.
     const selectedReleases: (typeof releases)[number][] = []
     for (const key in releasesByVariant) {
       if (Object.prototype.hasOwnProperty.call(releasesByVariant, key)) {
@@ -338,11 +347,14 @@ function transformStatregApiReleases(
       }
     }
 
+    // Prepare the selected releases for display alongside articles in the publication archive.
     return selectedReleases
       .map((release) => {
         const statistic = release.statistic as { shortname: string; name?: string; name_en?: string } | undefined
         if (!statistic?.shortname) return null
 
+        // Adapt the StatReg API response to the existing Release type
+        // so the existing publication preparation logic can be reused.
         const releaseVariant: Release = {
           publishTime: release.publish_time || '',
           periodFrom: release.period_from || '',
@@ -356,7 +368,7 @@ function transformStatregApiReleases(
           status: '',
         }
 
-        return prepareStatisticRelease(mainSubjects, subSubjects, releaseVariant, language)
+        return prepareStatisticRelease(mainSubjects, subSubjects, releaseVariant, language, useStatregApi)
       })
       .filter((item): item is PublicationItem => item !== null)
   } catch (error) {
