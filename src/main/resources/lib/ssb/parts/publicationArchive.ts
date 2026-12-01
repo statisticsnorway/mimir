@@ -2,10 +2,7 @@ import { type Request } from '@enonic-types/core'
 import { type Content, get, query, QueryDsl, ContentsResult } from '/lib/xp/content'
 import { pageUrl, processHtml } from '/lib/xp/portal'
 import { type StatisticInListing } from '/lib/ssb/dashboard/statreg/types'
-import {
-  getAllStatisticsFromRepo,
-  fetchLatestReleasesFromStatregAPI,
-} from '/lib/ssb/statreg/statistics'
+import { getAllStatisticsFromRepo, fetchLatestReleasesFromStatregAPI } from '/lib/ssb/statreg/statistics'
 import { calculatePeriodRelease, getPreviousReleases } from '/lib/ssb/utils/variantUtils'
 import { getMainSubjects, getSubSubjects, getMainSubjectBySubSubject } from '/lib/ssb/utils/subjectUtils'
 import { formatDate, stringToServerTime } from '/lib/ssb/utils/dateUtils'
@@ -114,9 +111,7 @@ function prepareStatisticRelease(
   const statisticsPagesXP: Content<Statistics> | undefined = query({
     count: 1,
     query: `${
-      useStatregApi
-        ? `data.shortname LIKE "${release.shortName}"`
-        : `data.statistic LIKE "${release.statisticId}"`
+      useStatregApi ? `data.shortname LIKE "${release.shortName}"` : `data.statistic LIKE "${release.statisticId}"`
     } AND language IN (${language === 'nb' ? '"nb", "nn"' : '"en"'})`,
     contentTypes: [`${app.name}:statistics`],
   }).hits[0] as unknown as Content<Statistics>
@@ -336,13 +331,15 @@ function getStatisticsFromNewStatregApi(
       })
       .filter((item): item is PublicationItem => item !== null)
 
-    log.info(`[STATREG-ARCHIVE] ${JSON.stringify({
-      language,
-      retrievedReleases: releases.length,
-      publications: publications.length,
-      missingContent: releases.length - publications.length,
-      durationMs: Date.now() - startedAt,
-    })}`)
+    log.info(
+      `[STATREG-ARCHIVE] ${JSON.stringify({
+        language,
+        retrievedReleases: releases.length,
+        publications: publications.length,
+        missingContent: releases.length - publications.length,
+        durationMs: Date.now() - startedAt,
+      })}`
+    )
 
     return publications
   } catch (error) {
