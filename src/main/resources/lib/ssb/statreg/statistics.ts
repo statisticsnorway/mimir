@@ -52,8 +52,7 @@ export function fetchStatistics(): Array<StatisticInListing> | null {
   return null
 }
 
-const STATREG_API_BASE_URL =
-  app.config?.['ssb.statregapi.serverside.baseUrl'] || 'https://i.qa.ssb.no/statistikkregisteret/api'
+const STATREG_API_BASE_URL = 'http://localhost:5173/api'
 
 type ReleasesQuery = NonNullable<paths['/releases']['get']['parameters']['query']>
 export type ReleaseListingResponse = paths['/releases']['get']['responses']['200']['content']['application/json']
@@ -85,6 +84,31 @@ export function fetchReleasesFromStatregApi({
     log.error(`Failed to fetch releases from statreg API: ${error}`)
     return { error }
   }
+}
+
+type LatestRelease = NonNullable<ReleasesResponse['releases']>[number] & {
+  variant: {
+    id: number
+    cancelled: boolean
+  }
+}
+
+export function fetchLatestReleasesFromStatregAPI(): LatestRelease[] {
+  const response = request({
+    url: STATREG_API_BASE_URL + '/releases/latest',
+  })
+
+  if (response.status !== 200 || !response.body) {
+    throw new Error(`Failed to fetch latest releases from StatReg API: ${response.status}`)
+  }
+
+  const body: { total: number; releases: LatestRelease[] } = JSON.parse(response.body)
+
+  if (!Array.isArray(body.releases) || body.releases.length !== body.total) {
+    throw new Error('Incomplete latest releases response from StatReg API')
+  }
+
+  return body.releases
 }
 
 export type StatisticListingResponse = paths['/statistics']['get']['responses']['200']['content']['application/json']
@@ -215,7 +239,7 @@ export function getStatisticByIdFromRepo(statId: string | undefined): StatisticI
   if (!statId) {
     return undefined
   }
-  // TODO: This is really inneficient when getStatisticByIdFromRepo is used in a map
+  // TODO: This is really inneficient when getStatByIdFromRepo is used in a map
   const allStats: Array<StatisticInListing> = ensureArray(getAllStatisticsFromRepo())
   return allStats.find((s) => statId === `${s.id}`)
 }

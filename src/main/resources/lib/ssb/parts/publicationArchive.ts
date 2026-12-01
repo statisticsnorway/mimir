@@ -4,7 +4,7 @@ import { pageUrl, processHtml } from '/lib/xp/portal'
 import { type StatisticInListing } from '/lib/ssb/dashboard/statreg/types'
 import {
   getAllStatisticsFromRepo,
-  fetchReleasesFromStatregApi,
+  fetchLatestReleasesFromStatregAPI,
 } from '/lib/ssb/statreg/statistics'
 import { calculatePeriodRelease, getPreviousReleases } from '/lib/ssb/utils/variantUtils'
 import { getMainSubjects, getSubSubjects, getMainSubjectBySubSubject } from '/lib/ssb/utils/subjectUtils'
@@ -306,71 +306,45 @@ function getSecondaryMainSubject(
   return secondaryMainSubjects
 }
 
-//Releases
 function getStatisticsFromNewStatregApi(
   language: string,
   mainSubjects: SubjectItem[],
   subSubjects: SubjectItem[],
   useStatregApi: boolean
 ): PublicationItem[] {
+  const startedAt = Date.now()
+
   try {
-    // Only retrieve releases that have already been published.
-    const releases = fetchReleasesFromStatregApi({ publish_time_before: new Date().toISOString() })
-    if (!Array.isArray(releases)) return []
+    const releases = fetchLatestReleasesFromStatregAPI()
 
-    // A statistic can have multiple publication frequencies.
-    // Keep the latest published release for each combination of shortname and frequency.
-    const releasesByVariant: { [key: string]: (typeof releases)[number] } = {}
-
-    releases.forEach((release) => {
-      const shortname = release.statistic?.shortname
-      const frequency = release.frequency?.name || ''
-      const variantKey = `${shortname}|${frequency}`
-
-      if (!releasesByVariant[variantKey]) {
-        releasesByVariant[variantKey] = release
-      } else {
-        // Replace the selected release if a more recent publication is found.
-        const existingTime = new Date(releasesByVariant[variantKey].publish_time ?? '').getTime()
-        const newTime = new Date(release.publish_time ?? '').getTime()
-        if (newTime > existingTime) {
-          releasesByVariant[variantKey] = release
-        }
-      }
-    })
-
-    // Collect the latest published release from each statistic variant.
-    const selectedReleases: (typeof releases)[number][] = []
-    for (const key in releasesByVariant) {
-      if (Object.prototype.hasOwnProperty.call(releasesByVariant, key)) {
-        selectedReleases.push(releasesByVariant[key])
-      }
-    }
-
-    // Prepare the selected releases for display alongside articles in the publication archive.
-    return selectedReleases
+    const publications = releases
       .map((release) => {
-        const statistic = release.statistic as { shortname: string; name?: string; name_en?: string } | undefined
-        if (!statistic?.shortname) return null
-
-        // Adapt the StatReg API response to the existing Release type
-        // so the existing publication preparation logic can be reused.
         const releaseVariant: Release = {
           publishTime: release.publish_time || '',
           periodFrom: release.period_from || '',
           periodTo: release.period_to || '',
           frequency: release.frequency?.name || '',
-          variantId: '',
+          variantId: String(release.variant.id),
           statisticId: release.statistic?.id || 0,
-          shortName: statistic.shortname,
-          statisticName: statistic.name || '',
-          statisticNameEn: statistic.name_en || '',
-          status: '',
+          shortName: release.statistic?.shortname || '',
+          statisticName: release.statistic?.name || '',
+          statisticNameEn: release.statistic?.name_en || '',
+          status: 'A',
         }
 
         return prepareStatisticRelease(mainSubjects, subSubjects, releaseVariant, language, useStatregApi)
       })
       .filter((item): item is PublicationItem => item !== null)
+
+    log.info(`[STATREG-ARCHIVE] ${JSON.stringify({
+      language,
+      retrievedReleases: releases.length,
+      publications: publications.length,
+      missingContent: releases.length - publications.length,
+      durationMs: Date.now() - startedAt,
+    })}`)
+
+    return publications
   } catch (error) {
     log.error(`Failed to load statistics from StatReg API: ${error}`)
     return []
