@@ -52,7 +52,8 @@ export function fetchStatistics(): Array<StatisticInListing> | null {
   return null
 }
 
-const STATREG_API_BASE_URL = 'http://localhost:5173/api'
+const STATREG_API_BASE_URL =
+  app.config?.['ssb.statregapi.serverside.baseUrl'] || 'https://i.qa.ssb.no/statistikkregisteret/api'
 
 type ReleasesQuery = NonNullable<paths['/releases']['get']['parameters']['query']>
 export type ReleaseListingResponse = paths['/releases']['get']['responses']['200']['content']['application/json']
