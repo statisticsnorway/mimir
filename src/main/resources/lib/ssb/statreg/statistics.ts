@@ -19,6 +19,7 @@ import { getStatRegBaseUrl, STATISTICS_URL, STATREG_BRANCH, STATREG_REPO } from 
 import { getNode } from '/lib/ssb/repo/common'
 import { Events, logUserDataQuery } from '/lib/ssb/repo/query'
 import { cronJobLog } from '/lib/ssb/utils/serverLog'
+import { type Release } from '/lib/types/variants'
 
 export const STATREG_REPO_STATISTICS_KEY = 'statistics'
 
@@ -94,7 +95,7 @@ type LatestRelease = NonNullable<ReleasesResponse['releases']>[number] & {
   }
 }
 
-export function fetchLatestReleasesFromStatregAPI(): LatestRelease[] {
+export function fetchLatestReleasesFromStatregAPI(): Array<Release> {
   const response = request({
     url: STATREG_API_BASE_URL + '/releases/latest',
   })
@@ -109,7 +110,18 @@ export function fetchLatestReleasesFromStatregAPI(): LatestRelease[] {
     throw new Error('Incomplete latest releases response from StatReg API')
   }
 
-  return body.releases
+  return body.releases.map((release): Release => ({
+    publishTime: release.publish_time || '',
+    periodFrom: release.period_from || '',
+    periodTo: release.period_to || '',
+    frequency: release.frequency?.name || '',
+    variantId: String(release.variant.id),
+    statisticId: release.statistic?.id || 0,
+    shortName: release.statistic?.shortname || '',
+    statisticName: release.statistic?.name || '',
+    statisticNameEn: release.statistic?.name_en || '',
+    status: 'A',
+  }))
 }
 
 export type StatisticListingResponse = paths['/statistics']['get']['responses']['200']['content']['application/json']

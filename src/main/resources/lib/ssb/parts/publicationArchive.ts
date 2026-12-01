@@ -107,7 +107,6 @@ function prepareStatisticRelease(
   language: string,
   useStatregApi = false
 ): PublicationItem | null {
-  // Use shortname for StatReg API releases and preserve the original statistic ID lookup for legacy releases.
   const statisticsPagesXP: Content<Statistics> | undefined = query({
     count: 1,
     query: `${
@@ -310,36 +309,11 @@ function getStatisticsFromNewStatregApi(
   const startedAt = Date.now()
 
   try {
-    const releases = fetchLatestReleasesFromStatregAPI()
+    const previousReleases: Array<Release> = fetchLatestReleasesFromStatregAPI()
 
-    const publications = releases
-      .map((release) => {
-        const releaseVariant: Release = {
-          publishTime: release.publish_time || '',
-          periodFrom: release.period_from || '',
-          periodTo: release.period_to || '',
-          frequency: release.frequency?.name || '',
-          variantId: String(release.variant.id),
-          statisticId: release.statistic?.id || 0,
-          shortName: release.statistic?.shortname || '',
-          statisticName: release.statistic?.name || '',
-          statisticNameEn: release.statistic?.name_en || '',
-          status: 'A',
-        }
-
-        return prepareStatisticRelease(mainSubjects, subSubjects, releaseVariant, language, useStatregApi)
-      })
+    const publications = previousReleases
+      .map((release) => prepareStatisticRelease(mainSubjects, subSubjects, release, language, useStatregApi))
       .filter((item): item is PublicationItem => item !== null)
-
-    log.info(
-      `[STATREG-ARCHIVE] ${JSON.stringify({
-        language,
-        retrievedReleases: releases.length,
-        publications: publications.length,
-        missingContent: releases.length - publications.length,
-        durationMs: Date.now() - startedAt,
-      })}`
-    )
 
     return publications
   } catch (error) {
