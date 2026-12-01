@@ -306,8 +306,6 @@ function getStatisticsFromNewStatregApi(
   subSubjects: SubjectItem[],
   useStatregApi: boolean
 ): PublicationItem[] {
-  const startedAt = Date.now()
-
   try {
     const previousReleases: Array<Release> = fetchLatestReleasesFromStatregAPI()
 
