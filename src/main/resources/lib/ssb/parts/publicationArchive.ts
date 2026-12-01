@@ -2,7 +2,7 @@ import { type Request } from '@enonic-types/core'
 import { type Content, get, query, QueryDsl, ContentsResult } from '/lib/xp/content'
 import { pageUrl, processHtml } from '/lib/xp/portal'
 import { type StatisticInListing } from '/lib/ssb/dashboard/statreg/types'
-import { getAllStatisticsFromRepo, fetchLatestReleasesFromStatregAPI } from '/lib/ssb/statreg/statistics'
+import { getAllStatisticsFromRepo, fetchLatestReleasePerVariant } from '/lib/ssb/statreg/statistics'
 import { calculatePeriodRelease, getPreviousReleases } from '/lib/ssb/utils/variantUtils'
 import { getMainSubjects, getSubSubjects, getMainSubjectBySubSubject } from '/lib/ssb/utils/subjectUtils'
 import { formatDate, stringToServerTime } from '/lib/ssb/utils/dateUtils'
@@ -307,7 +307,7 @@ function getStatisticsFromNewStatregApi(
   useStatregApi: boolean
 ): PublicationItem[] {
   try {
-    const previousReleases: Array<Release> = fetchLatestReleasesFromStatregAPI()
+    const previousReleases: Array<Release> = fetchLatestReleasePerVariant()
 
     const publications = previousReleases
       .map((release) => prepareStatisticRelease(mainSubjects, subSubjects, release, language, useStatregApi))

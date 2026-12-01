@@ -95,7 +95,7 @@ type LatestRelease = NonNullable<ReleasesResponse['releases']>[number] & {
   }
 }
 
-export function fetchLatestReleasesFromStatregAPI(): Array<Release> {
+export function fetchLatestReleasePerVariant(): Array<Release> {
   const response = request({
     url: STATREG_API_BASE_URL + '/releases/latest',
   })
