@@ -35,3 +35,27 @@ Every day at 08:00 or 09:00, a cron job is set up to fetch new datasets. This is
 Each job will have its own node with the information about which dataqueries that is being updated, when the job 
 started and ended, and the result of the data requests.  
 
+### Dataset publishing diagnostics
+
+The legacy dataset publisher (`publishOld.ts`) writes a `PUBLISH TASK SNAPSHOT`
+to the server log at the start of each publish job. This is a cluster-wide
+snapshot of available tasks belonging to this application whose descriptions
+start with `Publish statistic (`. It includes task IDs, states, cluster nodes,
+submission times, and the latest progress details, including any finished or
+failed tasks still available from the task API.
+
+Each submitted worker is logged with its task ID, statistic identifier, job ID,
+and datasource ID. Workers report progress before waiting for release time,
+publishing, logging, sending cache events, deleting unpublished data, and updating
+job completion. Inspect `progress.info` using `/lib/xp/task`'s `list()` or `get(taskId)`
+to identify the last reached operation. A worker waiting until its release time
+is expected to remain running.
+
+The startup snapshot is not continuous monitoring, and task state is separate
+from the dashboard job's persisted status. These diagnostics do not cancel tasks,
+apply timeouts, or change publishing and completion behavior.
+
+Failures are isolated so the publish job keeps running: a failing task snapshot is
+logged and ignored, and an error while preparing one statistic is logged and recorded
+as `ERROR` for that statistic while the remaining statistics are still processed.
+

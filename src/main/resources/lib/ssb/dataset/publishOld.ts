@@ -2,7 +2,7 @@ import '/lib/ssb/polyfills/nashorn'
 import { get as getContent, Content } from '/lib/xp/content'
 import { NodeQueryResultHit } from '/lib/xp/node'
 import { send } from '/lib/xp/event'
-import { executeFunction, sleep } from '/lib/xp/task'
+import { executeFunction, list, progress, sleep } from '/lib/xp/task'
 import { run, type ContextParams } from '/lib/xp/context'
 import { isEnabled } from '/lib/featureToggle'
 import { isSameOrBefore } from '/lib/ssb/utils/dateUtils'
@@ -93,6 +93,21 @@ export function currentlyWaitingForPublish(statistic: Content<Statistics>): bool
 
 export function publishDataset(): void {
   cronJobLog('Start publish job')
+  try {
+    const publishTasks = list()
+      .filter((task) => task.application === app.name && task.description.indexOf('Publish statistic (') === 0)
+      .map((task) => ({
+        id: task.id,
+        description: task.description,
+        state: task.state,
+        node: task.node,
+        startTime: task.startTime,
+        progress: task.progress,
+      }))
+    log.info(`PUBLISH TASK SNAPSHOT :: ${JSON.stringify(publishTasks, null, 2)}`)
+  } catch (error) {
+    log.error(`Failed to list publish tasks: ${error}`)
+  }
   const jobLogNode: JobEventNode = startJobLog(JobNames.PUBLISH_JOB)
   jobs[jobLogNode._id] = jobLogNode
   const statistics: Array<Content<Statistics & Statistic>> = getStatisticsContent()
@@ -103,81 +118,17 @@ export function publishDataset(): void {
     const statistic: string = useStatregApi
       ? statisticContent.data.shortname || ''
       : statisticContent.data.statistic || ''
-    const { nextRelease } = getReleaseDates(statisticContent)
-    if (nextRelease) {
-      log.info(`Stat ${statisticContent._name} (${statistic}) has next release: ${nextRelease}`)
-      const releaseDate: Date = new Date(nextRelease)
-      const serverOffsetInMs: number = getServerOffsetInMs()
-      const now: Date = useStatregApi ? new Date() : new Date(Date.now() + serverOffsetInMs)
-      const oneHourFromNow: Date = new Date(now.getTime() + 1000 * 60 * 60)
-      if (releaseDate > now && releaseDate < oneHourFromNow) {
-        log.info(`Stat ${statisticContent._name} (${statistic}) releases today`)
-        const statJobInfo: StatisticsPublishResult = {
+    try {
+      processStatistic(statisticContent, statistic, jobLogNode._id, publishedDatasetIds, jobResult)
+    } catch (error) {
+      log.error(`Failed to process statistic ${statisticContent._name} (${statistic}) for publishing: ${error}`)
+      if (!jobResult.some((result) => result.statistic === statisticContent._id)) {
+        jobResult.push({
           statistic: statisticContent._id,
           shortNameId: statistic,
-          status: JobStatus.STARTED,
+          status: JobStatus.ERROR,
           dataSources: [],
-        }
-        const draftContext: ContextParams = {
-          branch: 'draft',
-        }
-        const statisticDraft: Content<Statistics> | null = run(draftContext, () => {
-          return getContent({ key: statisticContent._id })
         })
-        const dataSourceIdsMaster: Array<string> = getDataSourceIdsFromStatistics(statisticContent)
-        const dataSourceIdsDraft: Array<string> = statisticDraft ? getDataSourceIdsFromStatistics(statisticDraft) : []
-        const uniqueDatasourceDraft: Array<string> = dataSourceIdsDraft.filter(
-          (item) => !dataSourceIdsMaster.includes(item)
-        )
-        const dataSourceIds: Array<string> = dataSourceIdsMaster.concat(uniqueDatasourceDraft)
-        const dataSources: Array<Content<DataSource> | null> = dataSourceIds.map((key) => {
-          return getContent({
-            key,
-          })
-        })
-        const publications: Array<PublicationItem | null> = dataSources.map((dataSource): PublicationItem | null => {
-          if (dataSource) {
-            return {
-              dataset: getDataset(dataSource, UNPUBLISHED_DATASET_BRANCH),
-              dataSource,
-            }
-          }
-          return null
-        })
-
-        // filter out missing datasets and datasets already covered by other stats
-        const validPublications: Array<PublicationItem> = publications.filter((p) => {
-          if (!p) {
-            return false
-          }
-          if (!p.dataset) {
-            statJobInfo.dataSources.push({
-              id: p.dataSource._id,
-              status: JobStatus.SKIPPED,
-              message: 'No unpublished dataset to publish',
-            })
-            return false
-          }
-          if (!publishedDatasetIds.includes(p.dataset._id)) {
-            publishedDatasetIds.push(p.dataset._id)
-            statJobInfo.dataSources.push({
-              id: p.dataSource._id,
-              status: JobStatus.STARTED,
-              message: '',
-            })
-            return true
-          }
-          return false
-        }) as Array<PublicationItem>
-        if (validPublications.length > 0) {
-          validPublications.forEach((validPublication) => {
-            createTask(jobLogNode._id, statisticContent, releaseDate, validPublication)
-          })
-        } else {
-          statJobInfo.status = JobStatus.SKIPPED
-          log.info(`No unpublished dataset to publish for ${statistic}`)
-        }
-        jobResult.push(statJobInfo)
       }
     }
   })
@@ -192,6 +143,92 @@ export function publishDataset(): void {
   if (jobResult.length === 0 || allJobsAreSkipped(jobResult)) {
     completeJobLog(jobLogNode._id, `Successfully updated 0 statistics`, [])
     delete jobs[jobLogNode._id]
+  }
+}
+
+function processStatistic(
+  statisticContent: Content<Statistics & Statistic>,
+  statistic: string,
+  jobId: string,
+  publishedDatasetIds: Array<string>,
+  jobResult: Array<StatisticsPublishResult>
+): void {
+  const { nextRelease } = getReleaseDates(statisticContent)
+  if (nextRelease) {
+    log.info(`Stat ${statisticContent._name} (${statistic}) has next release: ${nextRelease}`)
+    const releaseDate: Date = new Date(nextRelease)
+    const serverOffsetInMs: number = getServerOffsetInMs()
+    const now: Date = useStatregApi ? new Date() : new Date(Date.now() + serverOffsetInMs)
+    const oneHourFromNow: Date = new Date(now.getTime() + 1000 * 60 * 60)
+    if (releaseDate > now && releaseDate < oneHourFromNow) {
+      log.info(`Stat ${statisticContent._name} (${statistic}) releases today`)
+      const statJobInfo: StatisticsPublishResult = {
+        statistic: statisticContent._id,
+        shortNameId: statistic,
+        status: JobStatus.STARTED,
+        dataSources: [],
+      }
+      const draftContext: ContextParams = {
+        branch: 'draft',
+      }
+      const statisticDraft: Content<Statistics> | null = run(draftContext, () => {
+        return getContent({ key: statisticContent._id })
+      })
+      const dataSourceIdsMaster: Array<string> = getDataSourceIdsFromStatistics(statisticContent)
+      const dataSourceIdsDraft: Array<string> = statisticDraft ? getDataSourceIdsFromStatistics(statisticDraft) : []
+      const uniqueDatasourceDraft: Array<string> = dataSourceIdsDraft.filter(
+        (item) => !dataSourceIdsMaster.includes(item)
+      )
+      const dataSourceIds: Array<string> = dataSourceIdsMaster.concat(uniqueDatasourceDraft)
+      const dataSources: Array<Content<DataSource> | null> = dataSourceIds.map((key) => {
+        return getContent({
+          key,
+        })
+      })
+      const publications: Array<PublicationItem | null> = dataSources.map((dataSource): PublicationItem | null => {
+        if (dataSource) {
+          return {
+            dataset: getDataset(dataSource, UNPUBLISHED_DATASET_BRANCH),
+            dataSource,
+          }
+        }
+        return null
+      })
+
+      // filter out missing datasets and datasets already covered by other stats
+      const validPublications: Array<PublicationItem> = publications.filter((p) => {
+        if (!p) {
+          return false
+        }
+        if (!p.dataset) {
+          statJobInfo.dataSources.push({
+            id: p.dataSource._id,
+            status: JobStatus.SKIPPED,
+            message: 'No unpublished dataset to publish',
+          })
+          return false
+        }
+        if (!publishedDatasetIds.includes(p.dataset._id)) {
+          publishedDatasetIds.push(p.dataset._id)
+          statJobInfo.dataSources.push({
+            id: p.dataSource._id,
+            status: JobStatus.STARTED,
+            message: '',
+          })
+          return true
+        }
+        return false
+      }) as Array<PublicationItem>
+      if (validPublications.length > 0) {
+        validPublications.forEach((validPublication) => {
+          createTask(jobId, statisticContent, releaseDate, validPublication)
+        })
+      } else {
+        statJobInfo.status = JobStatus.SKIPPED
+        log.info(`No unpublished dataset to publish for ${statistic}`)
+      }
+      jobResult.push(statJobInfo)
+    }
   }
 }
 
@@ -213,10 +250,12 @@ function createTask(
   publication: PublicationItem
 ): void {
   const statisticIdentifier: string = useStatregApi ? statistic.data.shortname || '' : statistic.data.statistic || ''
+  const description: string = `Publish statistic (${statisticIdentifier}) job=${jobId} datasource=${publication.dataSource._id}`
 
-  executeFunction({
-    description: `Publish statistic (${statistic})`,
+  const taskId: string = executeFunction({
+    description,
     func: () => {
+      progress({ info: 'Preparing publication' })
       /*
        * Iterate this statistics related datasources, and check if they have unpublished data
        * If they do, create or update the dataset on master branch
@@ -246,10 +285,12 @@ function createTask(
         )
         timings.preSleepPrep = Date.now() - ts
 
+        progress({ info: `Waiting until ${releaseDate.toISOString()} (${sleepFor}ms)` })
         sleep(sleepFor)
 
         ts = Date.now()
 
+        progress({ info: 'Reading job state' })
         const job: JobInfoNode = jobs[jobId] as JobInfoNode
         const jobRefreshResult: Array<StatisticsPublishResult> = util.data.forceArray(
           job.data.refreshDataResult
@@ -263,6 +304,7 @@ function createTask(
 
         if (key) {
           log.info(`publishing dataset ${dataSource.data.dataSource?._selected} - ${key} for ${statisticIdentifier}`)
+          progress({ info: 'Publishing dataset' })
           createOrUpdateDataset(dataSource.data.dataSource?._selected, DATASET_BRANCH, key, dataset.data)
           log.info(
             `finished publish of dataset ${dataSource.data.dataSource?._selected} - ${key} for ${statisticIdentifier}`
@@ -271,6 +313,7 @@ function createTask(
           timings.publish = Date.now() - ts
           ts = Date.now()
 
+          progress({ info: 'Writing query log' })
           logUserDataQuery(dataSource._id, {
             file: '/lib/ssb/dataset/publish.ts',
             function: 'createTask',
@@ -280,6 +323,7 @@ function createTask(
           timings.log = Date.now() - ts
           ts = Date.now()
 
+          progress({ info: 'Sending dataset-cache event' })
           send({
             type: 'clearDatasetCache',
             distributed: true,
@@ -291,11 +335,13 @@ function createTask(
           timings.sendClearCache = Date.now() - ts
           ts = Date.now()
 
+          progress({ info: 'Deleting unpublished dataset' })
           deleteDataset(dataSource, UNPUBLISHED_DATASET_BRANCH)
 
           timings.delete = Date.now() - ts
           ts = Date.now()
 
+          progress({ info: 'Updating datasource result' })
           if (statRefreshResult) {
             const dataSourceRefreshResult: DataSourceStatisticsPublishResult | undefined = util.data
               .forceArray(statRefreshResult.dataSources)
@@ -308,6 +354,7 @@ function createTask(
           }
         }
         // Update the statistics refresh result object
+        progress({ info: 'Updating statistic completion' })
         if (job && statRefreshResult) {
           const allDataSourcesComplete: boolean =
             util.data.forceArray(statRefreshResult.dataSources).filter((ds) => {
@@ -318,6 +365,7 @@ function createTask(
           if (allDataSourcesComplete) {
             log.info(`finished publishing statistic ${statisticIdentifier}`)
             statRefreshResult.status = JobStatus.COMPLETE
+            progress({ info: 'Sending statistic-cache event' })
             send({
               type: 'clearStatisticPartsCache',
               distributed: true,
@@ -332,10 +380,12 @@ function createTask(
               }).length === jobRefreshResult.length
             if (allComplete) {
               log.info('finished publish job')
+              progress({ info: 'Completing publish job' })
               sleep(100)
               completeJobLog(jobId, `Successfully updated ${jobRefreshResult.length} statistics`, jobRefreshResult)
               log.info('complete status set for publish job')
               delete jobs[jobId]
+              progress({ info: 'Sending final cache event' })
               send({
                 type: 'clearCache',
                 distributed: true,
@@ -344,6 +394,7 @@ function createTask(
                 },
               })
             } else {
+              progress({ info: 'Updating publish job' })
               updateJobLog(jobId, (node: JobInfoNode) => {
                 node.data = {
                   ...node.data,
@@ -359,8 +410,10 @@ function createTask(
         timings.total = Date.now() - start - sleepFor
         log.info(`PUBLISH TIMING :: ${key} :: ${JSON.stringify(timings, null, 2)}`)
       }
+      progress({ info: 'Finished' })
     },
   })
+  log.info(`Submitted publish task ${taskId}: ${description}`)
 }
 
 function getReleaseDates(statistic: Content<Statistics>): {
