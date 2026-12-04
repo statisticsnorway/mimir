@@ -7,6 +7,8 @@ export const initialState = {
   loadingRefreshNameGraph: false,
   varnishPurgeResult: '',
   refreshNameGraphResult: '',
+  manualTasks: [],
+  manualTaskRuns: {},
   user: undefined,
   dashboardOptions: {},
   contentStudioBaseUrl: '',
@@ -68,6 +70,12 @@ const commonSlice = createSlice({
     stopLoadingRefreshNameGraph(state, action) {
       state.loadingRefreshNameGraph = false
       state.refreshNameGraphResult = action.status
+    },
+    setManualTasks(state, action) {
+      state.manualTasks = action.manualTasks
+    },
+    manualTaskStatus(state, action) {
+      state.manualTaskRuns[action.status.id] = action.status
     },
     serverTimeLoaded(state, action) {
       state.serverTime = action.serverTime

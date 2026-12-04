@@ -30,6 +30,7 @@ import { setOpenStatistic, setOpenModal } from '/react4xp/dashboard/containers/S
 import { startRefresh } from '/react4xp/dashboard/containers/StatRegDashboard/actions'
 import { selectStatuses } from '/react4xp/dashboard/containers/StatRegDashboard/selectors'
 import { RefreshStatRegModal } from '/react4xp/dashboard/containers/DashboardTools/RefreshStatRegModal'
+import { ManualTasks } from '/react4xp/dashboard/containers/DashboardTools/ManualTasks'
 
 export function DashboardTools() {
   const loadingCache = useSelector(selectLoadingClearCache)
@@ -305,6 +306,7 @@ export function DashboardTools() {
               </Alert>
             </Col>
           </Row>
+          <ManualTasks />
         </fieldset>
         <Row className='mb-4'>
           <Col>{renderLinkTools()}</Col>

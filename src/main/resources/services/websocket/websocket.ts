@@ -3,6 +3,7 @@ import { setupHandlers as setupDashboardHandlers } from '/lib/ssb/dashboard/dash
 import { setupHandlers as setupStatregHandlers } from '/lib/ssb/dashboard/statreg'
 import { setupHandlers as setupCacheHandlers } from '/lib/ssb/cache/cache'
 import { setupHandlers as setupStatisticHandlers } from '/lib/ssb/dashboard/statistic'
+import { setupHandlers as setupManualTaskHandlers } from '/lib/ssb/dashboard/manualTasks'
 
 openWebsockets(exports) // make the server ready for socket connections
 
@@ -17,6 +18,7 @@ function connectionCallback(socket: Socket) {
   setupStatregHandlers(socket, socketEmitter)
   setupStatisticHandlers(socket, socketEmitter)
   setupCacheHandlers(socket)
+  setupManualTaskHandlers(socket)
 
   socket.on('keep-alive', () => {
     socket.emit('keep-alive', 'pong')

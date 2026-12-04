@@ -21,6 +21,20 @@ export default function setupHomePageListeners(io, dispatch) {
     })
   })
 
+  io.on('manual-tasks-list-result', (data) => {
+    dispatch({
+      type: actions.setManualTasks.type,
+      manualTasks: data,
+    })
+  })
+
+  io.on('manual-task-status', (data) => {
+    dispatch({
+      type: actions.manualTaskStatus.type,
+      status: data,
+    })
+  })
+
   io.on('dashboard-server-time-result', (data) => {
     dispatch({
       type: actions.serverTimeLoaded.type,

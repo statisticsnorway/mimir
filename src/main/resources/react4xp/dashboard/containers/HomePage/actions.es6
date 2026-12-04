@@ -22,6 +22,18 @@ export function requestRefreshNameGraph(dispatch, io) {
   io.emit('dashboard-refresh-namegraph')
 }
 
+export function requestManualTasks(dispatch, io) {
+  io.emit('manual-tasks-list')
+}
+
+export function launchManualTask(io, id) {
+  io.emit('manual-task-launch', id)
+}
+
+export function requestManualTaskStatus(io, id, taskId) {
+  io.emit('manual-task-status-request', { id, taskId })
+}
+
 export function setUserServerSide(dispatch, io, user) {
   io.emit('dashboard-register-user', user)
 }
