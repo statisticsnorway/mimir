@@ -9,8 +9,6 @@ type ManualTask = {
   id: string
   label: string
   confirm: string
-  // Extra tasks (besides the descriptor itself) that should block a new launch
-  isBlockedBy?: (task: TaskInfo) => boolean
 }
 
 // To make a new task launchable from the dashboard, add an entry here
@@ -29,13 +27,6 @@ const MANUAL_TASKS: ManualTask[] = [
     id: 'updateCalculator',
     label: 'Oppdater kalkulatorer',
     confirm: 'Oppdatere kalkulatorer?',
-  },
-  {
-    id: 'publishStatisticsDatasetJob',
-    label: 'Start publisering av statistikk på nytt',
-    confirm: 'Starte publisering av statistikk på nytt? Dette påvirker produksjon.',
-    // publishOld.createTask submits one executeFunction task per dataset with this description
-    isBlockedBy: (task) => task.description.startsWith('Publish statistic'),
   },
 ]
 
@@ -61,7 +52,7 @@ export function setupHandlers(socket: Socket): void {
     const task = MANUAL_TASKS.find((t) => t.id === id)
     if (!task || !hasRole('system.admin')) return
 
-    const running = listTasks().find((t) => isActive(t) && (nameMatches(t, id) || task.isBlockedBy?.(t)))
+    const running = listTasks().find((t) => isActive(t) && nameMatches(t, id))
     if (running) {
       socket.emit('manual-task-status', {
         id,

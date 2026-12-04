@@ -36,13 +36,14 @@ export function HomePage() {
   function createStatisticsTab() {
     if (dashboardOptions.statistics || dashboardOptions.dashboardTools || dashboardOptions.dashboardTools) {
       return (
-        <Row>
-          <Col className={dashboardOptions.dashboardTools ? 'col-9' : 'col-12'}>
+        // Never used on mobile: keep two columns side by side, the main column shrinks (minWidth 0) instead of wrapping
+        <Row className='flex-nowrap'>
+          <Col style={{ minWidth: 0 }}>
             {dashboardOptions.statistics && <Statistics />}
             {dashboardOptions.jobLogs && <Jobs />}
           </Col>
           {dashboardOptions.dashboardTools && (
-            <Col className='pl-4'>
+            <Col className='col-auto pl-4' style={{ width: '26rem' }}>
               <DashboardTools />
             </Col>
           )}
