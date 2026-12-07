@@ -326,8 +326,8 @@ importers:
         specifier: 2.1.0
         version: 2.1.0
       '@item-enonic-types/lib-time':
-        specifier: 1.6.1
-        version: 1.6.1
+        specifier: 2.0.0
+        version: 2.0.0
       '@reduxjs/toolkit':
         specifier: 2.16.0
         version: 2.16.0(@types/react@18.3.24)(react-redux@7.2.9(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
@@ -1901,8 +1901,8 @@ packages:
   '@item-enonic-types/lib-thymeleaf@2.1.0':
     resolution: {integrity: sha512-xAjrZ1aSJh1Ps8xrbFrLdQF8IpYEWY7WUG084Fk/wJcONGHX1YXtjiF1XKtnY0b8wx2zWC2ikGiE0Jr6DiVwfQ==}
 
-  '@item-enonic-types/lib-time@1.6.1':
-    resolution: {integrity: sha512-JJxEq0QwJ+IJxhF6cCVRVG6obRZY8aoQFVjnahGAmQ3xONfmBTeKtFxQV6ztTNkckTLdSQPzb9Klcbv28GOrxw==}
+  '@item-enonic-types/lib-time@2.0.0':
+    resolution: {integrity: sha512-+m/jmBthPLwBYSfrlVTztvs5Zmi0VJxP7Vr+9kNw6f07LT+XUVcyIRgIvcjKIUw64lueQUXNp4qIXrA9rNqfTg==}
 
   '@item-enonic-types/nashorn-env@0.0.2':
     resolution: {integrity: sha512-WkWMbgN0On7QqohhAAe84hgIWU3T6KE0PwqryX3p3Q5cHE3zoee5frPFU089BuADqjBzX44zXgSj1MoSUXwOhA==}
@@ -8431,7 +8431,7 @@ snapshots:
     dependencies:
       '@enonic-types/core': 7.17.0
 
-  '@item-enonic-types/lib-time@1.6.1':
+  '@item-enonic-types/lib-time@2.0.0':
     dependencies:
       '@item-enonic-types/nashorn-env': 0.0.2
 
