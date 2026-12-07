@@ -314,8 +314,8 @@ importers:
         specifier: 9.39.5
         version: 9.39.5
       '@item-enonic-types/global':
-        specifier: 7.15.0
-        version: 7.15.0
+        specifier: 8.1.0
+        version: 8.1.0
       '@item-enonic-types/lib-cache':
         specifier: 2.2.1
         version: 2.2.1
@@ -1227,6 +1227,9 @@ packages:
   '@enonic-types/core@7.17.0':
     resolution: {integrity: sha512-GDEGL/tMJM9uZgQGiyi8ijUoBHNW9MIq7LqGYo7f1OqsyQlYzzTah6vJ/PUINFhbjfqD5YGkO/cd3+UCJdN0ig==}
 
+  '@enonic-types/core@8.1.4':
+    resolution: {integrity: sha512-Z1x2a+me6iE0QreZ/hPwn+R8CW4QoncBNNKGnRbF+oxGno3c++GmKnaR3xKcdslOUhWKXhzaWBWg53K+yL0a+Q==}
+
   '@enonic-types/lib-admin@7.15.3':
     resolution: {integrity: sha512-lHHeMiIe3sYJN+DdKnld2BUi3AkFsZuLveIg1FTXUw0wN6+OsrmGVSsFRoi8xkgxSn6FKpLS+hnCm9MidlZaAQ==}
 
@@ -1857,8 +1860,8 @@ packages:
     resolution: {integrity: sha512-+Sg6GCR/wy1oSmQDFq4LQDAhm3ETKnorxN+y5nbLULOR3P0c14f2Wurzj3/xqPXtasLFfHd5iRFQ7AJt4KH2cw==}
     engines: {node: '>=8'}
 
-  '@item-enonic-types/global@7.15.0':
-    resolution: {integrity: sha512-Moq9TGK2+w5ng9jPz1uSsnY9ZNM6fqjhdJFOhTSil/XfSzqiQIFVnQeyHKVXE2MCNy8n8b1AXjkeztHjSeUMmA==}
+  '@item-enonic-types/global@8.1.0':
+    resolution: {integrity: sha512-Bn8nUaeKaU/z6obRoAoZuKPrbR+LAImKdO079L3bKSucz4pO7odExUvNg9VM8S9eA0PARPA2VRC2H6XaCm44Uw==}
 
   '@item-enonic-types/lib-cache@2.2.1':
     resolution: {integrity: sha512-mTko5xeMTdXYROqqRa3kil4mH4KlFfcmw6FNPIwfCk92dyNVvUY4Gixz3HdynBdKxkAr+g+iM+7bO3wisUykjA==}
@@ -7840,6 +7843,8 @@ snapshots:
 
   '@enonic-types/core@7.17.0': {}
 
+  '@enonic-types/core@8.1.4': {}
+
   '@enonic-types/lib-admin@7.15.3': {}
 
   '@enonic-types/lib-asset@1.0.3':
@@ -8326,9 +8331,9 @@ snapshots:
 
   '@istanbuljs/schema@0.1.6': {}
 
-  '@item-enonic-types/global@7.15.0':
+  '@item-enonic-types/global@8.1.0':
     dependencies:
-      '@enonic-types/core': 7.17.0
+      '@enonic-types/core': 8.1.4
 
   '@item-enonic-types/lib-cache@2.2.1': {}
 
@@ -9172,7 +9177,7 @@ snapshots:
   '@typescript-eslint/project-service@8.70.1(supports-color@8.1.1)(typescript@5.9.3)':
     dependencies:
       '@typescript-eslint/tsconfig-utils': 8.70.1(typescript@5.9.3)
-      '@typescript-eslint/types': 8.70.1
+      '@typescript-eslint/types': 8.74.0
       debug: 4.4.3(supports-color@8.1.1)
       typescript: 5.9.3
     transitivePeerDependencies:
