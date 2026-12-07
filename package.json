@@ -73,7 +73,7 @@
     "@item-enonic-types/lib-cache": "2.2.1",
     "@item-enonic-types/lib-http-client": "3.2.2",
     "@item-enonic-types/lib-thymeleaf": "2.1.0",
-    "@item-enonic-types/lib-time": "1.6.1",
+    "@item-enonic-types/lib-time": "2.0.0",
     "@reduxjs/toolkit": "2.16.0",
     "@statisticsnorway/ssb-component-library": "3.0.2",
     "@types/grecaptcha": "3.0.9",
