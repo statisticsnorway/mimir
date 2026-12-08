@@ -116,7 +116,7 @@ function prepareStatisticRelease(
     } AND language IN (${language === 'nb' ? '"nb", "nn"' : '"en"'})`,
     contentTypes: [`${app.name}:statistics`],
   }).hits[0] as unknown as Content<Statistics>
-  ß
+
   if (statisticsPagesXP) {
     const statisticsPageUrl: string = pageUrl({
       path: statisticsPagesXP._path,
