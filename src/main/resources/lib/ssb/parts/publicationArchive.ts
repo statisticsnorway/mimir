@@ -30,7 +30,7 @@ export function getPublications(
   subject?: string
 ): PublicationResult {
   const allPublications: Array<PublicationItem> = fromPartCache(req, `archiveAllPublications-${language}`, () =>
-    getPublicationsAndStatistics(req, language, { useStatregApi: isEnabled('new-statreg-as-source', false, 'ssb') })
+    getPublicationsAndStatistics(req, language, isEnabled('new-statreg-as-source', false, 'ssb'))
   )
 
   const type: string | undefined = articleType && articleType !== '' ? articleType : undefined
@@ -67,11 +67,7 @@ function filterPublications(
   return publications
 }
 
-function getPublicationsAndStatistics(
-  req: Request,
-  language: string,
-  { useStatregApi = false } = {}
-): Array<PublicationItem> {
+function getPublicationsAndStatistics(req: Request, language: string, useStatregApi: boolean): Array<PublicationItem> {
   const mainSubjects: Array<SubjectItem> = getMainSubjects(req, language)
   const subSubjects: Array<SubjectItem> = getSubSubjects(req, language)
 
