@@ -19,7 +19,6 @@ import { getStatRegBaseUrl, STATISTICS_URL, STATREG_BRANCH, STATREG_REPO } from 
 import { getNode } from '/lib/ssb/repo/common'
 import { Events, logUserDataQuery } from '/lib/ssb/repo/query'
 import { cronJobLog } from '/lib/ssb/utils/serverLog'
-import { type Release } from '/lib/types/variants'
 
 export const STATREG_REPO_STATISTICS_KEY = 'statistics'
 
@@ -88,40 +87,37 @@ export function fetchReleasesFromStatregApi({
   }
 }
 
-type LatestRelease = NonNullable<ReleasesResponse['releases']>[number] & {
+type StatregApiRelease = NonNullable<ReleasesResponse['releases']>[number]
+export type LatestRelease = StatregApiRelease & {
+  publish_time: string
+  statistic: Required<NonNullable<StatregApiRelease['statistic']>>
   variant: {
     id: number
     cancelled: boolean
   }
 }
 
-export function fetchLatestReleasePerVariant(): Array<Release> {
-  const response = request({
-    url: STATREG_API_BASE_URL + '/releases/latest',
-  })
+export function fetchLatestReleasePerVariant(): LatestRelease[] | { error: unknown } {
+  try {
+    const response = request({
+      url: STATREG_API_BASE_URL + '/releases/latest',
+    })
 
-  if (response.status !== 200 || !response.body) {
-    throw new Error(`Failed to fetch latest releases from StatReg API: ${response.status}`)
+    if (response.status !== 200 || !response.body) {
+      throw new Error(`Failed to fetch latest releases from StatReg API: ${response.status}`)
+    }
+
+    const body: { total: number; releases: LatestRelease[] } = JSON.parse(response.body)
+
+    if (!Array.isArray(body.releases) || body.releases.length !== body.total) {
+      throw new Error('Incomplete latest releases response from StatReg API')
+    }
+
+    return body.releases
+  } catch (error) {
+    log.error(`Failed to fetch latest releases from StatReg API: ${error}`)
+    return { error }
   }
-
-  const body: { total: number; releases: LatestRelease[] } = JSON.parse(response.body)
-
-  if (!Array.isArray(body.releases) || body.releases.length !== body.total) {
-    throw new Error('Incomplete latest releases response from StatReg API')
-  }
-
-  return body.releases.map((release): Release => ({
-    publishTime: release.publish_time || '',
-    periodFrom: release.period_from || '',
-    periodTo: release.period_to || '',
-    frequency: release.frequency?.name || '',
-    variantId: String(release.variant.id),
-    statisticId: release.statistic?.id || 0,
-    shortName: release.statistic?.shortname || '',
-    statisticName: release.statistic?.name || '',
-    statisticNameEn: release.statistic?.name_en || '',
-    status: 'A',
-  }))
 }
 
 export type StatisticListingResponse = paths['/statistics']['get']['responses']['200']['content']['application/json']
