@@ -104,19 +104,19 @@ function prepareStatisticRelease(
   language: string
 ): PublicationItem | null {
   const useStatregApi = 'publish_time' in release
-  const publishTime = useStatregApi ? release.publish_time : release.publishTime || ''
-  const statisticName = useStatregApi ? release.statistic?.name : release.statisticName || ''
-  const statisticNameEn = useStatregApi ? release.statistic?.name_en : release.statisticNameEn || ''
+  const publishTime = useStatregApi ? release.publish_time || '' : release.publishTime || ''
+  const statisticName = useStatregApi ? release.statistic?.name || '' : release.statisticName || ''
+  const statisticNameEn = useStatregApi ? release.statistic?.name_en || '' : release.statisticNameEn || ''
   const statisticsPagesXP: Content<Statistics> | undefined = query({
     count: 1,
     query: `${
       useStatregApi
-        ? `data.shortname LIKE "${release.statistic?.shortname}"`
+        ? `data.shortname LIKE "${release.statistic?.shortname || ''}"`
         : `data.statistic LIKE "${release.statisticId || ''}"`
     } AND language IN (${language === 'nb' ? '"nb", "nn"' : '"en"'})`,
     contentTypes: [`${app.name}:statistics`],
   }).hits[0] as unknown as Content<Statistics>
-
+  ß
   if (statisticsPagesXP) {
     const statisticsPageUrl: string = pageUrl({
       path: statisticsPagesXP._path,
