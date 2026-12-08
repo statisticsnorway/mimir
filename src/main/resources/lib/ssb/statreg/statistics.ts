@@ -87,7 +87,10 @@ export function fetchReleasesFromStatregApi({
   }
 }
 
-export type LatestRelease = NonNullable<ReleasesResponse['releases']>[number] & {
+type StatregApiRelease = NonNullable<ReleasesResponse['releases']>[number]
+export type LatestRelease = StatregApiRelease & {
+  publish_time: string
+  statistic: Required<NonNullable<StatregApiRelease['statistic']>>
   variant: {
     id: number
     cancelled: boolean
