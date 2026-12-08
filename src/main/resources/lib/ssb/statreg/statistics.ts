@@ -97,22 +97,27 @@ export type LatestRelease = StatregApiRelease & {
   }
 }
 
-export function fetchLatestReleasePerVariant(): LatestRelease[] {
-  const response = request({
-    url: STATREG_API_BASE_URL + '/releases/latest',
-  })
+export function fetchLatestReleasePerVariant(): LatestRelease[] | { error: unknown } {
+  try {
+    const response = request({
+      url: STATREG_API_BASE_URL + '/releases/latest',
+    })
 
-  if (response.status !== 200 || !response.body) {
-    throw new Error(`Failed to fetch latest releases from StatReg API: ${response.status}`)
+    if (response.status !== 200 || !response.body) {
+      throw new Error(`Failed to fetch latest releases from StatReg API: ${response.status}`)
+    }
+
+    const body: { total: number; releases: LatestRelease[] } = JSON.parse(response.body)
+
+    if (!Array.isArray(body.releases) || body.releases.length !== body.total) {
+      throw new Error('Incomplete latest releases response from StatReg API')
+    }
+
+    return body.releases
+  } catch (error) {
+    log.error(`Failed to fetch latest releases from StatReg API: ${error}`)
+    return { error }
   }
-
-  const body: { total: number; releases: LatestRelease[] } = JSON.parse(response.body)
-
-  if (!Array.isArray(body.releases) || body.releases.length !== body.total) {
-    throw new Error('Incomplete latest releases response from StatReg API')
-  }
-
-  return body.releases
 }
 
 export type StatisticListingResponse = paths['/statistics']['get']['responses']['200']['content']['application/json']

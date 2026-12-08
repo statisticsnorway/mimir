@@ -320,7 +320,11 @@ function getStatisticsFromNewStatregApi(
   subSubjects: SubjectItem[]
 ): PublicationItem[] {
   try {
-    const previousReleases: LatestRelease[] = fetchLatestReleasePerVariant()
+    const previousReleases = fetchLatestReleasePerVariant()
+
+    if ('error' in previousReleases) {
+      return []
+    }
 
     const publications = previousReleases
       .map((release) => prepareStatisticRelease(mainSubjects, subSubjects, release, language))
