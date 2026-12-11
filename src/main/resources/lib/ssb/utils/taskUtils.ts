@@ -1,4 +1,5 @@
 import { Content } from '/lib/xp/content'
+import { sleep } from '/lib/xp/task'
 import {
   JobEventNode,
   JobInfoNode,
@@ -10,7 +11,12 @@ import {
 import { CreateOrUpdateStatus, refreshDataset } from '/lib/ssb/dataset/dataset'
 import { DATASET_BRANCH } from '/lib/ssb/repo/dataset'
 import { cronJobLog } from '/lib/ssb/utils/serverLog'
+import { clearDatasetRepoCacheInCluster } from '/lib/ssb/cache/cache'
 import { DataSource } from '/site/mixins'
+
+// Give the distributed cache clearing events time to reach the other cluster nodes before the
+// task specific cache clearing (e.g. Varnish purge) makes clients request the pages again.
+const CLUSTER_CACHE_PROPAGATION_DELAY_MS = 1000
 
 export function refreshDatasetsForTask(
   jobName: string,
@@ -48,10 +54,15 @@ export function refreshDatasetsForTask(
       })
     }
 
-    if (clearCache) {
-      const totalUpdatedDataqueries: number = jobLogResult.filter((job) => job.status === 'GET_DATA_COMPLETE').length
-      if (totalUpdatedDataqueries > 0) {
-        clearCache(totalUpdatedDataqueries)
+    const updatedDataqueries: Array<Content<DataSource>> = jobLogResult
+      .filter((job) => job.status === 'GET_DATA_COMPLETE')
+      .map((job) => job.dataquery)
+    if (updatedDataqueries.length > 0) {
+      // Don't rely on the debounced node change listener; it may lag behind when there is a lot of activity
+      clearDatasetRepoCacheInCluster(updatedDataqueries)
+      if (clearCache) {
+        sleep(CLUSTER_CACHE_PROPAGATION_DELAY_MS)
+        clearCache(updatedDataqueries.length)
       }
     }
   } else {

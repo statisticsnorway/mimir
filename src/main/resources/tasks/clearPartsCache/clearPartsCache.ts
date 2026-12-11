@@ -1,16 +1,18 @@
-import { clearPartFromPartCache } from '/lib/ssb/cache/partCache'
+import { clearPartsFromPartCacheInCluster } from '/lib/ssb/cache/cache'
 
 export function run(): void {
-  clearPartFromPartCache('kpiCalculator')
-  clearPartFromPartCache('pifCalculator')
-  clearPartFromPartCache('bkibolCalculator')
-  clearPartFromPartCache('husleieCalculator')
-  clearPartFromPartCache('omStatistikken')
-  clearPartFromPartCache('upcomingReleases')
-  clearPartFromPartCache('articleList')
-  clearPartFromPartCache('relatedFactPage')
-  clearPartFromPartCache('archiveAllPublications-nb')
-  clearPartFromPartCache('archiveAllPublications-en')
-  clearPartFromPartCache('statisticHeader')
-  clearPartFromPartCache('statisticContact')
+  clearPartsFromPartCacheInCluster([
+    'kpiCalculator',
+    'pifCalculator',
+    'bkibolCalculator',
+    'husleieCalculator',
+    'omStatistikken',
+    'upcomingReleases',
+    'articleList',
+    'relatedFactPage',
+    'archiveAllPublications-nb',
+    'archiveAllPublications-en',
+    'statisticHeader',
+    'statisticContact',
+  ])
 }

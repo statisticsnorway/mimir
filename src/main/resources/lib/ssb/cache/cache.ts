@@ -14,7 +14,12 @@ import { DATASET_REPO, DatasetRepoNode } from '/lib/ssb/repo/dataset'
 import { getDataset, extractKey } from '/lib/ssb/dataset/dataset'
 import { cacheLog } from '/lib/ssb/utils/serverLog'
 import { completelyClearSubjectCache, clearSubjectCache } from '/lib/ssb/cache/subjectCache'
-import { completelyClearPartCache, clearPartCache, clearStatisticPartsCache } from '/lib/ssb/cache/partCache'
+import {
+  completelyClearPartCache,
+  clearPartCache,
+  clearPartFromPartCache,
+  clearStatisticPartsCache,
+} from '/lib/ssb/cache/partCache'
 import { ENONIC_CMS_DEFAULT_REPO } from '/lib/ssb/repo/common'
 import { type MunicipalityWithCounty } from '/lib/types/municipalities'
 import { type DataSource } from '/site/mixins/dataSource'
@@ -67,7 +72,11 @@ const parentTypeCache: Cache = newCache({
 })
 
 let changeQueue: EnonicEventData['nodes'] = []
+let changeQueueStartedAt: number | undefined
 let clearTaskId: string | undefined
+// Upper bound for how long node changes may wait in the queue. Without it, a steady stream of changes
+// (e.g. many publications at 08:00) keeps postponing the cache clearing indefinitely.
+const CHANGE_QUEUE_MAX_WAIT_MS = 2000
 
 export function setup(): void {
   cacheLog('initializing cache node listener')
@@ -101,6 +110,13 @@ export function setup(): void {
     type: 'custom.clearDatasetCache',
     callback: (e: EnonicEvent<{ path: string }>) => {
       clearCacheRepo(e.data.path)
+    },
+  })
+
+  listener({
+    type: 'custom.clearPartFromPartCache',
+    callback: (e: EnonicEvent<{ part: string }>) => {
+      clearPartFromPartCache(e.data.part)
     },
   })
 
@@ -156,6 +172,9 @@ function addToChangeQueue(event: EnonicEvent<EnonicEventData>): void {
   )
   if (validNodes.length > 0) {
     cacheLog(`cacheValidNodes :: ${JSON.stringify(validNodes, null, 2)}`)
+    if (changeQueue.length === 0 || changeQueueStartedAt === undefined) {
+      changeQueueStartedAt = Date.now()
+    }
     changeQueue = changeQueue.concat(validNodes)
     addClearTask()
   }
@@ -173,11 +192,14 @@ function addClearTask(): void {
     func: () => {
       try {
         sleep(250)
-        if (changeQueueLength === changeQueue.length) {
+        const waitedTooLong: boolean =
+          changeQueueStartedAt !== undefined && Date.now() - changeQueueStartedAt >= CHANGE_QUEUE_MAX_WAIT_MS
+        if (changeQueueLength === changeQueue.length || waitedTooLong) {
           cacheLog(`cache :: clear queue ${changeQueue.length}`)
           const changedNodes: EnonicEventData['nodes'] = changeQueue
           changeQueue = [] // reset queue
-          if (changeQueueLength >= 200) {
+          changeQueueStartedAt = undefined
+          if (changedNodes.length >= 200) {
             // just clear everything if there is too many changes
             log.info('Cache - changeQueueLength >= 200, clear everything')
             completelyClearCache({
@@ -404,12 +426,50 @@ export function fromDatasetRepoCache(
   })
 }
 
+function datasetRepoCacheKey(content: Content<DataSource>): string | undefined {
+  return content.data.dataSource && content.data.dataSource._selected
+    ? `/${content.data.dataSource._selected}/${extractKey(content)}`
+    : undefined
+}
+
 export function datasetOrUndefined(
   content: Content<DataSource>
 ): DatasetRepoNode<JSONstat | TbmlDataUniform | object> | undefined {
-  return content.data.dataSource && content.data.dataSource._selected
-    ? fromDatasetRepoCache(`/${content.data.dataSource._selected}/${extractKey(content)}`, () => getDataset(content))
-    : undefined
+  const key: string | undefined = datasetRepoCacheKey(content)
+  return key ? fromDatasetRepoCache(key, () => getDataset(content)) : undefined
+}
+
+/**
+ * Clears the dataset repo cache for the given datasources on this node right away, and on all other
+ * cluster nodes through an event, without waiting for the debounced node change queue.
+ */
+export function clearDatasetRepoCacheInCluster(contents: Array<Content<DataSource>>): void {
+  contents.forEach((content) => {
+    const key: string | undefined = datasetRepoCacheKey(content)
+    if (key) {
+      clearCacheRepo(key)
+      send({
+        type: 'clearDatasetCache',
+        distributed: true,
+        data: {
+          path: key,
+        },
+      })
+    }
+  })
+}
+
+export function clearPartsFromPartCacheInCluster(parts: Array<string>): void {
+  parts.forEach((part) => {
+    clearPartFromPartCache(part)
+    send({
+      type: 'clearPartFromPartCache',
+      distributed: true,
+      data: {
+        part,
+      },
+    })
+  })
 }
 
 export function fromParsedMunicipalityCache(

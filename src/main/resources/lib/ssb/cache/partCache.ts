@@ -79,6 +79,14 @@ export function completelyClearPartCache(branch: string): void {
   partCache.clear()
 }
 
+export const CALCULATOR_PARTS: Array<string> = [
+  'kpiCalculator',
+  'pifCalculator',
+  'bkibolCalculator',
+  'husleieCalculator',
+  'bpiCalculator',
+]
+
 export function clearPartFromPartCache(part: string): void {
   cacheLog(`clear ${part} from part cache (draft and master)`)
   masterPartCache.removePattern(`.*${part}.*`)
