@@ -24,7 +24,6 @@ import {
   getStatisticByIdFromRepo,
 } from '/lib/ssb/statreg/statistics'
 import { hasWritePermissions } from '/lib/ssb/parts/permissions'
-import { stringToServerTime } from '/lib/ssb/utils/dateUtils'
 import {
   JobEventNode,
   JobInfoNode,
@@ -559,10 +558,11 @@ function getStatisticsSearchList(): Array<StatisticSearch> {
 }
 
 export function getStatisticsContent(): Array<Content<Statistics>> {
+  const useStatregApi = isEnabled('new-statreg-as-source', false, 'ssb')
   let hits: Array<Content<Statistics>> = []
   const result: ContentsResult<Content<Statistics & DefaultPageConfig>> = query({
     contentTypes: [`${app.name}:statistics`],
-    query: `data.statistic LIKE "*"`,
+    query: useStatregApi ? `data.shortname LIKE "*"` : `data.statistic LIKE "*"`,
     count: 1000,
   })
   hits = hits.concat(result.hits)
@@ -604,7 +604,7 @@ function fetchUpcomingReleases(before: Date): Record<string, Release> {
     count: 1000,
     sort: 'publish_time',
     approval_status: 'GODKJENT',
-    publish_time_after: stringToServerTime().toISOString(),
+    publish_time_after: new Date().toISOString(),
     publish_time_before: before.toISOString(),
   })
   if (!Array.isArray(releases)) {
