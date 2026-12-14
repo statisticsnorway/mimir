@@ -21,6 +21,7 @@ function FrontpageKeyfigures({ keyFigures }: FrontpageKeyfiguresProps) {
                   <div className='ssb-link header stand-alone'>
                     <span className='link-text'>{keyFigure.urlText}</span>
                   </div>
+                  {keyFigure.time && <div className='kf-time'>{keyFigure.time}</div>}
                   <div className='number-section'>
                     {keyFigure.number && (
                       <div className='frontpage-keyfigure'>

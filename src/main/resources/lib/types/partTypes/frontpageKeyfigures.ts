@@ -9,6 +9,7 @@ export interface FrontPageKeyFigureData {
   title: string
   urlText: string
   url: string
+  time?: string
   number?: string
   numberDescription?: string
   noNumberText: string
