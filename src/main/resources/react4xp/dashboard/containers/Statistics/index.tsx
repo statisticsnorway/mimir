@@ -230,6 +230,11 @@ export function Statistics() {
       <>
         {renderEditLink(statistic)}
         {renderPreviewLink(statistic)}
+        {statistic.language !== 'en' && statistic.statisticUrl && (
+          <Link isExternal href={statistic.statisticUrl}>
+            Endre kontakter
+          </Link>
+        )}
       </>
     )
   }
