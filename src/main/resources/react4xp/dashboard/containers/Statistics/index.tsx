@@ -115,7 +115,7 @@ export function Statistics() {
     const key = statistic.shortName + '_' + statistic.language + '_' + index
     return (
       <tr key={key}>
-        <td className='statistic'>{getShortNameLink(statistic)}</td>
+        <td className={`statistic${statistic.language === 'en' ? '-en' : ''}`}>{getShortNameLink(statistic)}</td>
         <td>{getAboutStatisticLink(statistic)}</td>
         <td>{getNextRelease(statistic)}</td>
         <td className='text-center'>{makeRefreshButton(statistic)}</td>
@@ -228,8 +228,10 @@ export function Statistics() {
   function getShortNameLink(statistic) {
     return (
       <>
-        {renderEditLink(statistic)}
-        {renderPreviewLink(statistic)}
+        <div className='statistic-xp-links-wrapper'>
+          {renderEditLink(statistic)}
+          {renderPreviewLink(statistic)}
+        </div>
         {statistic.language !== 'en' && statistic.statisticUrl && (
           <Link isExternal href={statistic.statisticUrl}>
             Endre kontakter
