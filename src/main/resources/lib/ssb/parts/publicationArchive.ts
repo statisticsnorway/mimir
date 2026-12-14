@@ -1,8 +1,9 @@
 import { type Request } from '@enonic-types/core'
 import { type Content, get, query, QueryDsl, ContentsResult } from '/lib/xp/content'
 import { pageUrl, processHtml } from '/lib/xp/portal'
+import { localize } from '/lib/xp/i18n'
 import { type StatisticInListing } from '/lib/ssb/dashboard/statreg/types'
-import { getAllStatisticsFromRepo } from '/lib/ssb/statreg/statistics'
+import { type LatestRelease, getAllStatisticsFromRepo, fetchLatestReleasePerVariant } from '/lib/ssb/statreg/statistics'
 import { calculatePeriodRelease, getPreviousReleases } from '/lib/ssb/utils/variantUtils'
 import { getMainSubjects, getSubSubjects, getMainSubjectBySubSubject } from '/lib/ssb/utils/subjectUtils'
 import { formatDate, stringToServerTime } from '/lib/ssb/utils/dateUtils'
@@ -28,9 +29,9 @@ export function getPublications(
   articleType?: string,
   subject?: string
 ): PublicationResult {
-  const allPublications: Array<PublicationItem> = fromPartCache(req, `archiveAllPublications-${language}`, () => {
-    return getPublicationsAndStatistics(req, language)
-  })
+  const allPublications: Array<PublicationItem> = fromPartCache(req, `archiveAllPublications-${language}`, () =>
+    getPublicationsAndStatistics(req, language, isEnabled('new-statreg-as-source', false, 'ssb'))
+  )
 
   const type: string | undefined = articleType && articleType !== '' ? articleType : undefined
   const mainSubject: string | undefined = subject && subject !== '' ? subject : undefined
@@ -66,7 +67,7 @@ function filterPublications(
   return publications
 }
 
-function getPublicationsAndStatistics(req: Request, language: string): Array<PublicationItem> {
+function getPublicationsAndStatistics(req: Request, language: string, useStatregApi: boolean): Array<PublicationItem> {
   const mainSubjects: Array<SubjectItem> = getMainSubjects(req, language)
   const subSubjects: Array<SubjectItem> = getSubSubjects(req, language)
 
@@ -78,9 +79,11 @@ function getPublicationsAndStatistics(req: Request, language: string): Array<Pub
 
   const newPublicationArchiveEnabled: boolean = isEnabled('new-publication-archive', false, 'ssb')
 
-  const statistics: Array<PublicationItem> = newPublicationArchiveEnabled
-    ? getStatisticsRepo(language, mainSubjects)
-    : getStatistics(language, mainSubjects, subSubjects)
+  const statistics: Array<PublicationItem> = useStatregApi
+    ? getStatisticsFromNewStatregApi(language, mainSubjects, subSubjects)
+    : newPublicationArchiveEnabled
+      ? getStatisticsRepo(language, mainSubjects)
+      : getStatistics(language, mainSubjects, subSubjects)
 
   const statisticsWithMainSubject: Array<PublicationItem> = statistics.filter(
     (statistic) => statistic.mainSubject !== ''
@@ -97,14 +100,20 @@ function getPublicationsAndStatistics(req: Request, language: string): Array<Pub
 function prepareStatisticRelease(
   mainSubjects: Array<SubjectItem>,
   subSubjects: Array<SubjectItem>,
-  release: Release,
+  release: Release | LatestRelease,
   language: string
 ): PublicationItem | null {
+  const useStatregApi = 'publish_time' in release
+  const publishTime = useStatregApi ? release.publish_time || '' : release.publishTime || ''
+  const statisticName = useStatregApi ? release.statistic?.name || '' : release.statisticName || ''
+  const statisticNameEn = useStatregApi ? release.statistic?.name_en || '' : release.statisticNameEn || ''
   const statisticsPagesXP: Content<Statistics> | undefined = query({
     count: 1,
-    query: `data.statistic LIKE "${release.statisticId}" AND language IN (${
-      language === 'nb' ? '"nb", "nn"' : '"en"'
-    })`,
+    query: `${
+      useStatregApi
+        ? `data.shortname LIKE "${release.statistic?.shortname || ''}"`
+        : `data.statistic LIKE "${release.statisticId || ''}"`
+    } AND language IN (${language === 'nb' ? '"nb", "nn"' : '"en"'})`,
     contentTypes: [`${app.name}:statistics`],
   }).hits[0] as unknown as Content<Statistics>
 
@@ -132,16 +141,24 @@ function prepareStatisticRelease(
     const secondaryMainSubjects: Array<string> = subtopics
       ? getSecondaryMainSubject(subtopics, mainSubjects, subSubjects)
       : []
-    const period: string = calculatePeriodRelease(release, language)
-    const publishDate: string | undefined = formatDate(release.publishTime, 'yyyy-MM-dd HH:mm', 'nb')
+    const period: string = useStatregApi
+      ? localize({
+          key: 'period.generic',
+          locale: language || 'nb',
+          values: [
+            language === 'en' ? release.measuring_period?.title_en || '' : release.measuring_period?.title || '',
+          ],
+        })
+      : calculatePeriodRelease(release, language)
+    const publishDate: string | undefined = formatDate(publishTime, 'yyyy-MM-dd HH:mm', 'nb')
 
     return {
-      title: language === 'en' ? release.statisticNameEn : release.statisticName,
+      title: language === 'en' ? statisticNameEn : statisticName,
       period: period,
       preface: aboutTheStatisticsContent ? aboutTheStatisticsContent.data.ingress : seoDescription,
       url: statisticsPageUrl,
       publishDate: publishDate ?? '',
-      publishDateHuman: formatDate(release.publishTime, 'PPP', language),
+      publishDateHuman: formatDate(publishTime, 'PPP', language),
       contentType: `${app.name}:statistics`,
       articleType: 'statistics',
       mainSubjectId: mainSubject.length > 0 ? mainSubject[0].name : '',
@@ -291,4 +308,27 @@ function getSecondaryMainSubject(
     return acc
   }, [])
   return secondaryMainSubjects
+}
+
+function getStatisticsFromNewStatregApi(
+  language: string,
+  mainSubjects: SubjectItem[],
+  subSubjects: SubjectItem[]
+): PublicationItem[] {
+  try {
+    const previousReleases = fetchLatestReleasePerVariant()
+
+    if ('error' in previousReleases) {
+      return []
+    }
+
+    const publications = previousReleases
+      .map((release) => prepareStatisticRelease(mainSubjects, subSubjects, release, language))
+      .filter((item): item is PublicationItem => item !== null)
+
+    return publications
+  } catch (error) {
+    log.error(`Failed to load statistics from StatReg API: ${error}`)
+    return []
+  }
 }

@@ -16,3 +16,4 @@ overrides:
   'react-mathjax>react': 18.3.1
   'redux-injectors>react': 18.3.1
   'redux-injectors>react-dom': 18.3.1
+  cross-spawn: 7.1.2

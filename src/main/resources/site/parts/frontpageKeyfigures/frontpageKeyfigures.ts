@@ -18,7 +18,7 @@ export function get(req: Request) {
   try {
     return renderPart(req)
   } catch (e) {
-    return renderError(req, 'Error in part', e)
+    return renderError(req, 'Error in part', e as Error)
   }
 }
 
@@ -51,6 +51,7 @@ function renderPart(req: Request): Response {
         return {
           id: keyFigureContent._id,
           title: keyFigureData.title,
+          time: keyFigureData.time,
           urlText: keyFigure.urlText,
           url: keyFigure.url,
           number: keyFigureData.number,

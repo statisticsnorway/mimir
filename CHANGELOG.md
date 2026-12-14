@@ -1,5 +1,50 @@
 # Changelog
 
+## [2.47.0](https://github.com/statisticsnorway/mimir/compare/v2.46.0...v2.47.0) (2026-12-14)
+
+
+### Features
+
+* ended statistics from statregAPI [MIM-3295] ([#3940](https://github.com/statisticsnorway/mimir/issues/3940)) ([a2cba85](https://github.com/statisticsnorway/mimir/commit/a2cba851db319133065a1df18e754e9617dc405f))
+* Publiseringssarkiv bruker nye statreg-api som kilde [MIM-3285] ([#3937](https://github.com/statisticsnorway/mimir/issues/3937)) ([b3d99bf](https://github.com/statisticsnorway/mimir/commit/b3d99bf98709da65bdaa6d0810a0fd843bf47aea))
+* Use kortnavn in publish statistics job for jobblogg [MIM-3228] ([#3921](https://github.com/statisticsnorway/mimir/issues/3921)) ([20942d3](https://github.com/statisticsnorway/mimir/commit/20942d3903e7014959a0d4a4b6ac3c75f4765248))
+* Use new statreg as source for shortNameMapping service [MIM-3288] ([#3936](https://github.com/statisticsnorway/mimir/issues/3936)) ([c1764e3](https://github.com/statisticsnorway/mimir/commit/c1764e3a67992a56c5cc847551b8024d09932626))
+* Use statreg api as source for subjectStructurStatistic service [MIM-3286] ([#3935](https://github.com/statisticsnorway/mimir/issues/3935)) ([1e2fb07](https://github.com/statisticsnorway/mimir/commit/1e2fb07c4cc7c5caab5acb1c1725f5a2a063e520))
+* Use statregApi as source for statbankSubjectTree part [MIM-3287] ([#3938](https://github.com/statisticsnorway/mimir/issues/3938)) ([9aadf34](https://github.com/statisticsnorway/mimir/commit/9aadf34d64bd5994443ffa10c1771ce1cb070c74))
+
+
+### Bug Fixes
+
+* removal of servertime (kommende publiseringer) ([#3927](https://github.com/statisticsnorway/mimir/issues/3927)) ([2a32431](https://github.com/statisticsnorway/mimir/commit/2a32431d25d641b1d403a45d465460b61514e87a))
+
+
+### Code Refactoring
+
+* Add comment for encryption key ([a754b12](https://github.com/statisticsnorway/mimir/commit/a754b122d9ab95037aacc3315fa85491aee49ff6))
+* Add comment for encryption key [MIM-3296] ([#3939](https://github.com/statisticsnorway/mimir/issues/3939)) ([a754b12](https://github.com/statisticsnorway/mimir/commit/a754b122d9ab95037aacc3315fa85491aee49ff6))
+* publicationArchive part adjustments (statregApi as source) [MIM-3285] ([#3961](https://github.com/statisticsnorway/mimir/issues/3961)) ([7a77554](https://github.com/statisticsnorway/mimir/commit/7a7755440a546a1963e1c09c30cf2939331c7673))
+
+
+### Build System and dependencies
+
+* Bump dawidd6/action-download-artifact from 21 to 28 ([#3916](https://github.com/statisticsnorway/mimir/issues/3916)) ([089da21](https://github.com/statisticsnorway/mimir/commit/089da21110cf50769b1f3e3691055dd0fc5d4292))
+* Bump dependencies 30-11-26 ([#3947](https://github.com/statisticsnorway/mimir/issues/3947)) ([9df9448](https://github.com/statisticsnorway/mimir/commit/9df9448452c6ed20491a4dcd6508551187333489))
+* Bump docker/login-action from 4.4.0 to 4.8.0 ([#3917](https://github.com/statisticsnorway/mimir/issues/3917)) ([093b71e](https://github.com/statisticsnorway/mimir/commit/093b71e51db6011c7c2ac50a4563974084bc819f))
+* Bump googleapis/release-please-action from 5.0.0 to 5.0.2 ([#3966](https://github.com/statisticsnorway/mimir/issues/3966)) ([0f40d8e](https://github.com/statisticsnorway/mimir/commit/0f40d8e8c1390dd78b49e02979e59e09a4846a28))
+* Bump nais/deploy/actions/deploy ([3af8b07](https://github.com/statisticsnorway/mimir/commit/3af8b0716dba3e2c6b7fb49cf8dbdf3bc2d8ff6b))
+* Bump nais/deploy/actions/deploy ([b0bee3b](https://github.com/statisticsnorway/mimir/commit/b0bee3b32bfb21e6e76c3667c5d648ce3db7b2c0))
+* Bump nais/deploy/actions/deploy ([05e591d](https://github.com/statisticsnorway/mimir/commit/05e591d176feab9c6dc8f89be07b7fbd8bbed6ae))
+* Bump nais/deploy/actions/deploy from 1de80da70ad26556ecdc5964a8b7ec3bbed98120 to 6fe576e10c7a325643bad96566bd6cb180a2f782 ([#3932](https://github.com/statisticsnorway/mimir/issues/3932)) ([05e591d](https://github.com/statisticsnorway/mimir/commit/05e591d176feab9c6dc8f89be07b7fbd8bbed6ae))
+* Bump nais/deploy/actions/deploy from 366155d39100be89109902c3c86e9559320240c0 to 92b98b553310e3c9b581006f6c5fa969efd3d3e0 ([#3964](https://github.com/statisticsnorway/mimir/issues/3964)) ([3af8b07](https://github.com/statisticsnorway/mimir/commit/3af8b0716dba3e2c6b7fb49cf8dbdf3bc2d8ff6b))
+* Bump nais/deploy/actions/deploy from 6fe576e10c7a325643bad96566bd6cb180a2f782 to 366155d39100be89109902c3c86e9559320240c0 ([#3950](https://github.com/statisticsnorway/mimir/issues/3950)) ([b0bee3b](https://github.com/statisticsnorway/mimir/commit/b0bee3b32bfb21e6e76c3667c5d648ce3db7b2c0))
+* Bump pnpm/setup from 2.0.2 to 3.2.0 ([#3928](https://github.com/statisticsnorway/mimir/issues/3928)) ([11dfe11](https://github.com/statisticsnorway/mimir/commit/11dfe11097ee5ddd4865b2960b30665719fbc15c))
+* Bump shell-quote from 1.10.0 to 1.12.0 ([#3943](https://github.com/statisticsnorway/mimir/issues/3943)) ([636c6fc](https://github.com/statisticsnorway/mimir/commit/636c6fc9d0efd92f8b35b68ce43968e0c55d086c))
+* Bump slackapi/slack-github-action from 3.0.3 to 4.1.0 ([#3941](https://github.com/statisticsnorway/mimir/issues/3941)) ([656f8f6](https://github.com/statisticsnorway/mimir/commit/656f8f612f885257518b808e90ae7fda01bc0c7c))
+* Bump the dependencies-minor-updates group across 1 directory with 10 updates ([#3953](https://github.com/statisticsnorway/mimir/issues/3953)) ([0f69c0b](https://github.com/statisticsnorway/mimir/commit/0f69c0b6ae6ef2db045b9f81c543ea7dabbd13e9))
+* Bump the dependencies-patch-updates group across 1 directory with 8 updates ([#3942](https://github.com/statisticsnorway/mimir/issues/3942)) ([49bb854](https://github.com/statisticsnorway/mimir/commit/49bb8545f445e1477ce721f81816721d49348e8a))
+* Bump the dependencies-patch-updates group with 4 updates ([#3952](https://github.com/statisticsnorway/mimir/issues/3952)) ([09ecea5](https://github.com/statisticsnorway/mimir/commit/09ecea5bde4e64c5c9b21ab7c0e959959046008c))
+* Upgrade Cross-spawn, Remove unused package ([#3949](https://github.com/statisticsnorway/mimir/issues/3949)) ([23011df](https://github.com/statisticsnorway/mimir/commit/23011df98292847f10dd9d5d2b80a6bdafba09f2))
+
 ## [2.46.0](https://github.com/statisticsnorway/mimir/compare/v2.45.0...v2.46.0) (2026-11-09)
 
 
