@@ -212,6 +212,8 @@
 
       .statistic {
         display: flex;
+        flex-wrap: wrap;
+        gap: $spacer * .5;
         justify-content: space-between;
       }
     }
