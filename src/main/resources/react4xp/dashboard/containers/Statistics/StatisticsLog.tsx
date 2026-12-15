@@ -59,7 +59,7 @@ export function StatisticsLog(props: StatisticsLogProps) {
       const lastUpdatedFormatted = lastUpdated ? format(new Date(lastUpdated), 'dd.MM.yyyy HH:mm') : ''
       return (
         <React.Fragment>
-          <span className='d-flex justify-content-center text-center small haveList' onClick={() => openEventlog()}>
+          <span className='d-sm-flex justify-content-center text-center small haveList' onClick={() => openEventlog()}>
             {log.message} - {lastUpdatedFormatted}
             <br />
             {log.user ? log.user.displayName : ''}
