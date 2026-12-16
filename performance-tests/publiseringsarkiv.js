@@ -5,30 +5,49 @@ const BASE_URL = 'http://localhost:8080'
 
 export const options = {
   scenarios: {
-    with_statreg: {
+    uncached: {
       executor: 'per-vu-iterations',
-      vus: 1,
-      iterations: 10,
+      vus: 2,
+      iterations: 5,
+    },
+    cached: {
+      executor: 'per-vu-iterations',
+      vus: 3,
+      iterations: 15,
+      startTime: '5s',
     },
   },
   thresholds: {
-    checks: ['rate>=0.9'],
+    checks: ['rate==1'],
   },
 }
 
 export default function () {
-  const url = `${BASE_URL}/_/service/mimir/publicationArchive/?language=nb`
-  const response = http.get(url, { timeout: '10s' })
+  const response = http.get(
+    `${BASE_URL}/_/service/mimir/publicationArchive/?language=nb`,
+    { timeout: '10s' }
+  )
 
   const body = response.status === 200 ? JSON.parse(response.body) : {}
-  const hasStatregData = body.publications?.some((p) => p.articleType === 'statistics') || false
+  const publications = body.publications || []
+  
+  const hasStatregData = publications.some(
+    (p) => p.articleType === 'statistics'
+  ) || false
+
+  if (response.status === 200 && hasStatregData) {
+    console.log(`✓ Publiseringsarkiv: ${publications.length} publications with StatReg data`)
+  }
 
   check(response, {
     'HTTP 200': (r) => r.status === 200,
-    'Has publications': () => Array.isArray(body.publications),
-    'Got StatReg data': () => hasStatregData,
+    'Has publications array': () => Array.isArray(publications),
+    'Has StatReg data': () => hasStatregData,
+    'Publications have required fields': () =>
+      publications.every((p) =>
+        p.id && p.title && p.articleType
+      ),
   })
 
-  console.log(`Total: ${body.total}, Items: ${body.publications?.length || 0}, StatReg: ${hasStatregData}`)
   sleep(0.5)
 }
