@@ -115,7 +115,9 @@ export function Statistics() {
     const key = statistic.shortName + '_' + statistic.language + '_' + index
     return (
       <tr key={key}>
-        <td className={`statistic${statistic.language === 'en' ? '-en' : ''}`}> <br /> {getShortNameLink(statistic)}</td>
+        <td className={`statistic${statistic.language === 'en' ? '-en' : ''}`}>
+          <br /> {getShortNameLink(statistic)}
+        </td>
         <td>{getAboutStatisticLink(statistic)}</td>
         <td>{getNextRelease(statistic)}</td>
         <td className='text-center'>{makeRefreshButton(statistic)}</td>
