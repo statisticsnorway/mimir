@@ -209,6 +209,13 @@
       .ssb-link {
         margin-top: 0;
       }
+
+      .statistic {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: $spacer * 3;
+        row-gap: $spacer;
+      }
     }
 
   }
