@@ -37,11 +37,11 @@ export function Statistics() {
           language: 'en',
           ...(statistic.statisticUrl || statistic.editReleaseUrl
             ? {
-                statisticUrl: statistic.statisticUrl,
-                editReleaseUrl: statistic.editReleaseUrl,
-                nextRelease: statistic.nextRelease,
-                nextReleaseId: statistic.nextReleaseId,
-              }
+              statisticUrl: statistic.statisticUrl,
+              editReleaseUrl: statistic.editReleaseUrl,
+              nextRelease: statistic.nextRelease,
+              nextReleaseId: statistic.nextReleaseId,
+            }
             : {}),
         })
       }
@@ -115,9 +115,7 @@ export function Statistics() {
     const key = statistic.shortName + '_' + statistic.language + '_' + index
     return (
       <tr key={key}>
-        <td className={`statistic${statistic.language === 'en' ? '-en' : ''}`}>
-          <br /> {getShortNameLink(statistic)}
-        </td>
+        <td className={`statistic${statistic.language === 'en' ? '-en' : ''}`}> {getShortNameLink(statistic)} </td>
         <td>{getAboutStatisticLink(statistic)}</td>
         <td>{getNextRelease(statistic)}</td>
         <td className='text-center'>{makeRefreshButton(statistic)}</td>
@@ -153,10 +151,10 @@ export function Statistics() {
         statistic.activeVariants > 1
           ? internalBaseUrl + '/statistikkregisteret/statistikk/show/' + statistic.statisticId
           : internalBaseUrl +
-            '/statistikkregisteret/publisering/create?statistikk.id=' +
-            statistic.statisticId +
-            '&variant.id=' +
-            statistic.variantId
+          '/statistikkregisteret/publisering/create?statistikk.id=' +
+          statistic.statisticId +
+          '&variant.id=' +
+          statistic.variantId
       return (
         <Link isExternal href={createUrl} title='Melde ny publisering i statistikkregisteret' className='ms-2'>
           [Meld]
@@ -235,9 +233,11 @@ export function Statistics() {
           {renderPreviewLink(statistic)}
         </div>
         {statistic.language !== 'en' && statistic.statisticUrl && (
-          <Link isExternal href={statistic.statisticUrl}>
-            Endre kontakter
-          </Link>
+          <div>
+            <Link isExternal href={statistic.statisticUrl}>
+              Endre kontakter
+            </Link>
+          </div>
         )}
       </>
     )
