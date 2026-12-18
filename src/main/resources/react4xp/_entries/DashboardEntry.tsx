@@ -17,7 +17,11 @@ import { configureAppStore } from '/react4xp/dashboard/store/configureStore'
 import { requestStatuses } from '/react4xp/dashboard/containers/StatRegDashboard/actions'
 import { requestStatistics, requestStatisticsSearchList } from '/react4xp/dashboard/containers/Statistics/actions'
 import { actions as commonActions } from '/react4xp/dashboard/containers/HomePage/slice'
-import { setUserServerSide, requestServerTime } from '/react4xp/dashboard/containers/HomePage/actions'
+import {
+  setUserServerSide,
+  requestServerTime,
+  requestManualTasks,
+} from '/react4xp/dashboard/containers/HomePage/actions'
 import { requestJobs } from '/react4xp/dashboard/containers/Jobs/actions'
 
 type DashboardProps = DashboardRouterProps & {
@@ -100,6 +104,7 @@ function DashboardRouter(props: DashboardRouterProps) {
   setUserServerSide(dispatch, io, props.user)
   if (props.dashboardOptionsForUser.statistics) requestStatistics(dispatch, io)
   if (props.dashboardOptionsForUser.dashboardTools) requestStatisticsSearchList(dispatch, io)
+  if (props.dashboardOptionsForUser.dashboardTools) requestManualTasks(dispatch, io)
   if (props.dashboardOptionsForUser.statisticRegister) requestStatuses(dispatch, io)
   if (props.dashboardOptionsForUser.jobLogs) requestJobs(dispatch, io)
   requestServerTime(dispatch, io)

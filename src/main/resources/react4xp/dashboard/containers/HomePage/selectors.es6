@@ -44,6 +44,10 @@ export const selectInternalStatbankUrl = createSelector(
 
 export const selectDashboardOptions = createSelector([selectDomain], (commonState) => commonState.dashboardOptions)
 
+export const selectManualTasks = createSelector([selectDomain], (commonState) => commonState.manualTasks)
+
+export const selectManualTaskRuns = createSelector([selectDomain], (commonState) => commonState.manualTaskRuns)
+
 export const selectServerTime = createSelector([selectDomain], (commonState) => commonState.serverTime)
 
 export const selectServerTimeReceived = createSelector([selectDomain], (commonState) => commonState.serverTimeReceived)
