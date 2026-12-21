@@ -3,18 +3,13 @@ import { check, sleep, fail } from 'k6'
 import { parseHTML } from 'k6/html'
 import exec from 'k6/execution'
 
-const BASE_URL = 'http://localhost:8080'
-const SITE_PREFIX = '/site/default/master/ssb'
+const BASE_URL = 'https://www.qa.ssb.no'
 const SAMPLE_SIZE = 3
 const VUS = 3
-const ITERATIONS = 10
+const ITERATIONS = 100
 
-function resolveLocalUrl(url) {
-  const path = url
-    .replace(/^https?:\/\/[^/]+/i, '')
-    .replace(/^\/site\/[^/]+\/(?:master|draft)/, '')
-    .replace(/^\/ssb(?=\/)/, '')
-  return `${BASE_URL}${SITE_PREFIX}${path.startsWith('/') ? '' : '/'}${path}`
+function buildUrl(url) {
+  return `${BASE_URL}${url}`
 }
 
 function extractText(selection) {
@@ -41,10 +36,10 @@ export const options = {
 }
 
 export function setup() {
-  const response = http.get(
-    `${BASE_URL}/_/service/mimir/shortNameMapping`,
-    { timeout: '10s', tags: { phase: 'setup' } }
-  )
+  const response = http.get(`${BASE_URL}/_/service/mimir/shortNameMapping`, {
+    timeout: '10s',
+    tags: { phase: 'setup' },
+  })
 
   if (response.status !== 200) {
     fail(`Failed to fetch statistics mapping`)
@@ -55,7 +50,7 @@ export function setup() {
     .map((line) => line.trim())
     .map((line) => {
       const match = line.match(/^(\S+)\s+(\S+)$/)
-      return match ? { shortname: match[1], url: resolveLocalUrl(match[2]) } : null
+      return match ? { shortname: match[1], url: buildUrl(match[2]) } : null
     })
     .filter(Boolean)
 
