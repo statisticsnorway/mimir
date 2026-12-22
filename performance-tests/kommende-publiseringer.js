@@ -5,9 +5,9 @@ const url = 'https://www.qa.ssb.no/kommende-publiseringer'
 
 export const options = {
   stages: [
-    { duration: '5m', target: 100 }, // Ramp-up traffic to 100 users over 5 minutes
-    { duration: '60m', target: 100 }, // Keep traffic statically at 100 users for 1 hour
-    { duration: '5m', target: 0 }, // Ramp-down over 5 minutes
+    { duration: '1m', target: 100 }, // Ramp-up traffic to 100 users over 5 minutes
+    { duration: '10m', target: 100 }, // Keep traffic statically at 100 users for 1 hour
+    { duration: '1m', target: 0 }, // Ramp-down over 5 minutes
   ],
 }
 

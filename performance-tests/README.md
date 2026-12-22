@@ -1,34 +1,22 @@
 # K6 Performance Tests
 
 Simple, focused performance tests for validating StatReg data retrieval and concurrent user handling.
-
-## Run All Tests
-
-```bash
-k6 run performance-tests/kommende-publiseringer.js && k6 run performance-tests/publiseringsarkiv.js && k6 run performance-tests/statistikksider.js
-```
+We have designed these test as [Average-load testing](https://grafana.com/docs/k6/latest/testing-guides/test-types/load-testing/), in order to simulate a normal to high level of user load over a medium to short amount of time.
 
 ## Run Individual Tests
 
 ```bash
 k6 run performance-tests/kommende-publiseringer.js
-k6 run performance-tests/publiseringsarkiv.js
 k6 run performance-tests/statistikksider.js
 ```
 
 ## Tests
 
 ### 1. Kommende Publiseringer (Upcoming Releases)
-Tests WebSocket connection and StatReg statistics retrieval.
-- **Focus**: Correct data from StatReg (shortName, nextRelease, nextReleaseId, relatedTables, logData)
-
-### 2. Publiseringsarkiv (Publication Archive)
-Tests publication archive endpoint and StatReg data presence.
-- **Focus**: Correct StatReg data in publications with proper fields
+Fetches the "upcoming releases" page, using 100 concurrent users. Runs for ten minutes. This test will sometimes trigger our rate limit, especially if ran multiple times.
 
 ### 3. Statistikksider (Statistics Pages)
-Tests statistics pages render correctly with all StatReg data.
-- **Focus**: Correct updated dates, next update dates, and contact information
+Tests statistics pages render correctly with all StatReg data. This test fetches all the available statistics pages, and loads them randomly. It currently runs 3 concurrent users and runs for a few minutes. 
 
 ## Requirements
 
