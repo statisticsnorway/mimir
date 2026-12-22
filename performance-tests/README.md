@@ -21,5 +21,4 @@ Tests statistics pages render correctly with all StatReg data. This test fetches
 ## Requirements
 
 - k6 installed
-- Application running on `http://localhost:8080`
 - Feature toggle `new-statreg-as-source` ON (for statistics pages)
